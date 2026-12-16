@@ -8,7 +8,7 @@ const shards = Array.from({ length: N }, (_, i) => {
 // Shard router: hash MD5(id) mod N
 const pick = id => parseInt(crypto.createHash('md5').update(String(id)).digest('hex').slice(0, 8), 16) % N;
 const app = express(); app.use(express.json()); app.use(express.static('public'));
-const h = f => (q, s) => f(q, s).catch(e => s.status(e.code === 'NF' ? 404 : 500).json({ error: e.message, log: e.log }));
+const h = f => (q, s) => f(q, s).catch(e => s.status(e.code === 'NF' ? 404 : 500).json({ error: e.message || 'Shard tidak terjangkau', log: e.log }));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- Koordinator 2PC (log keputusan di coord.log) ----------
@@ -24,6 +24,7 @@ async function twoPC(idxs, work) {
     for (const [i, c] of cl) { await c.query(`COMMIT PREPARED '${gid(i)}'`); log.push(`COMMIT   shard${i + 1} OK`); }
     return log;
   } catch (e) {
+    if (!e.message) e.message = 'Shard tidak terjangkau';
     if (!decided) for (const [i, c] of cl) {
       try { prepared.includes(i) ? await c.query(`ROLLBACK PREPARED '${gid(i)}'`) : await c.query('ROLLBACK'); log.push(`ABORT    shard${i + 1}`); } catch {}
     }

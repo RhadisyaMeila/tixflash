@@ -1,0 +1,49 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TixFlash</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1c1233;--panel:#2a1b4a;--line:#4a3578;--ink:#f6f0ff;--mute:#b3a4d6;--pink:#ff4f81;--gold:#ffc857;--ok:#5ee2a0;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:clamp(2.4rem,6vw,4rem);font-weight:800;margin:0;letter-spacing:-.03em}h1 span{color:var(--gold)}
+.sub{color:var(--mute);margin:4px 0 28px}h2{font-size:1.1rem;margin:0 0 12px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:relative}
+.stub{border-style:dashed}.stub::after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%}.up{background:var(--ok);box-shadow:0 0 10px var(--ok)}.down{background:var(--bad)}
+.big{font-size:2.6rem;font-weight:800;line-height:1.1}small,.mute{color:var(--mute)}
+.bar{height:8px;background:var(--bg);border-radius:4px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .5s}
+label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
+input,select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:8px;background:var(--pink);color:#fff;font:600 1rem inherit;cursor:pointer}
+button:hover{filter:brightness(1.1)}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.badge{display:inline-block;background:var(--gold);color:#2a1b00;font-weight:600;border-radius:999px;padding:1px 10px;font-size:.85rem}
+pre{margin:0;background:#120a22;border-radius:10px;padding:14px;min-height:170px;max-height:300px;overflow:auto;font:.85rem/1.6 'JetBrains Mono',monospace;color:var(--ok);white-space:pre-wrap}
+li{padding:6px 0;border-bottom:1px solid var(--line);list-style:none}ul{margin:0;padding:0}
+</style></head><body><main>
+<h1>Tix<span>Flash</span></h1><p class="sub">Tiket konser flash sale di atas database terdistribusi: hash sharding, replikasi tiket, dan 2PC.</p>
+<div class="grid" id="shards"></div>
+<div class="grid">
+ <div class="card"><h2>Transfer saldo (2PC)</h2><label>Dari ID</label><input id="f" type="number" value="1"><label>Ke ID</label><input id="t" type="number" value="2"><label>Jumlah (Rp)</label><input id="a" type="number" value="250000"><button onclick="transfer()">Kirim saldo</button></div>
+ <div class="card"><h2>Beli tiket</h2><label>ID customer</label><input id="bc" type="number" value="1"><label>Tiket</label><select id="bp"></select><label>Jumlah</label><input id="bq" type="number" value="1" min="1"><button onclick="buy()">Beli sekarang</button></div>
+ <div class="card"><h2>Cari customer</h2><label>ID customer</label><input id="cid" type="number" value="7"><button onclick="find()">Cari</button><p id="found" class="mute"></p><button onclick="total()" style="background:var(--line)">Total saldo semua shard</button></div>
+</div>
+<div class="grid" style="grid-template-columns:2fr 1fr">
+ <div class="card"><div class="row"><h2>Log koordinator</h2><span id="ms" class="mute"></span></div><pre id="log">Menunggu aksi...</pre><button onclick="rec()" style="background:var(--line)">Jalankan recovery transaksi menggantung</button></div>
+ <div class="card stub"><h2>Tiket (replika acak)</h2><ul id="prod"></ul></div>
+</div></main>
+<script>
+const $=s=>document.querySelector(s),rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
+async function api(u,body){const t=performance.now();try{const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const d=await r.json();$('#ms').textContent=Math.round(performance.now()-t)+' ms';return{ok:r.ok,d}}catch(e){return{ok:false,d:{error:e.message}}}}
+const show=(r,extra='')=>{const d=r.d;$('#log').textContent=(d.log?d.log.join('\n'):'')+(extra?'\n'+extra:'')+(r.ok?'':'\n'+(d.error||''))||JSON.stringify(d,null,2);$('#log').style.color=r.ok?'var(--ok)':'var(--bad)';stats()};
+async function stats(){const{d}=await api('/stats');if(!Array.isArray(d))return;const m=Math.max(1,...d.map(x=>x.customers||0));
+$('#shards').innerHTML=d.map(x=>`<div class="card"><div class="row"><b>Shard ${x.shard}</b><span class="dot ${x.up?'up':'down'}"></span></div>${x.up?`<div class="big">${x.customers}</div><small>customer, ${x.orders} order, ${x.products} tiket</small><div class="bar"><i style="width:${x.customers/m*100}%"></i></div>`:'<div class="big" style="color:var(--bad)">Mati</div><small>Node tidak terjangkau</small>'}</div>`).join('')}
+async function prods(){const{d}=await api('/products');if(!Array.isArray(d))return;$('#bp').innerHTML=d.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');$('#prod').innerHTML=d.map(p=>`<li><b>${p.name}</b><br><small>${p.venue} &middot; ${rp(p.price)}</small></li>`).join('')}
+async function transfer(){show(await api('/transfer',{from:+$('#f').value,to:+$('#t').value,amount:+$('#a').value}))}
+async function buy(){const r=await api('/buy',{customer_id:+$('#bc').value,product_id:+$('#bp').value,qty:+$('#bq').value});show(r,r.ok?`Order dibuat di shard ${r.d.shard}\nTotal ${rp(r.d.total)}`:'')}
+async function find(){const r=await api('/customers/'+$('#cid').value);$('#found').innerHTML=r.ok?`${r.d.name} (${r.d.region}) &middot; ${rp(r.d.balance)} <span class="badge">dilayani shard ${r.d.shard}</span>`:r.d.error}
+async function total(){const r=await api('/total-balance');$('#log').textContent=`Total: ${rp(r.d.total)}\nPer shard: ${r.d.per_shard.map(x=>x===null?'mati':rp(x)).join(' | ')}${r.d.partial?'\n(hasil parsial: ada shard mati)':''}`}
+async function rec(){const r=await api('/recover',{});$('#log').textContent=(r.d.recovered||[]).join('\n')||'Tidak ada transaksi menggantung.'}
+stats();prods();setInterval(stats,3000);
+</script></body></html>

@@ -110,4 +110,5 @@ app.post('/buy', h(async (q, s) => {                                // beli tike
 }));
 
 if (process.env.AUTO_RECOVER !== '0') recover().then(r => r.length && console.log('Recovery:', r));
-app.listen(3000, () => console.log(`TixFlash: http://localhost:3000  (${N} shard)`));
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`TixFlash: http://localhost:${PORT}  (${N} shard)`));

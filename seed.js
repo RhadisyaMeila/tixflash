@@ -1,4 +1,4 @@
-const b = 'http://localhost:3000', post = (u, d) => fetch(b + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+const b = process.env.BASE || 'http://localhost:3000', post = (u, d) => fetch(b + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
 (async () => {
   const ev = [['Konser Langit Senja - Reguler', 350000, 'GBK Jakarta'], ['Konser Langit Senja - VIP', 1500000, 'GBK Jakarta'],
     ['Festival Nada Pantai', 450000, 'Ancol'], ['Malam Akustik Bandung', 275000, 'Sabuga'], ['Pesta Elektronik Bali', 900000, 'Canggu']];

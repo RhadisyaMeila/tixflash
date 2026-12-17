@@ -4,8 +4,9 @@ Aplikasi web tiket konser flash sale yang berjalan di atas **database terdistrib
 
 Proyek akhir mata kuliah Komputasi Paralel.
 
-- Laporan (PDF): [ISI LINK LAPORAN, misalnya file di repo atau Google Drive]
-- Video presentasi: [ISI LINK YOUTUBE]
+- Laporan (PDF): https://drive.google.com/file/d/1GL2aAYYyeoH6EGmshWiicVP22vlKfb0S/view?usp=sharing 
+- Bukti Pengerjaan Praktikum: https://drive.google.com/drive/folders/1v434eGgjMnNU-kQqSs6Ftkm1mJ0blR1F?usp=sharing 
+- Video presentasi: https://youtu.be/OdqniMMuQbQ 
 
 ## Fitur
 
